@@ -3,7 +3,7 @@ from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from src.backend.exceptions import DatabaseOperationError
-from . import admin, attendance, attendances, auth, committees, events, forms, health, meetings, posts, students, users  # noqa: F401
+from . import admin, attendance, attendances, auth, comments, committees, events, forms, health, meetings, posts, students, uploads, users  # noqa: F401
 
 #Erro de banco: violação de unicidade/chave vira 409, o resto vira 500 sem vazar detalhes
 async def database_error_handler(request: Request, exc: DatabaseOperationError) -> JSONResponse:

@@ -2,6 +2,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Fontes do projeto. Coloque os arquivos em src/frontend/assets/fonts/ com estes nomes
+   (se o arquivo não existir, o navegador usa a fonte reserva de variables.css). */
+@font-face {
+  font-family: "Bubblebody Neue";
+  src: local("Bubblebody Neue"), local("BubblebodyNeue"), url("../assets/fonts/BubblebodyNeue.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cloud Soft";
+  src: local("Cloud Soft"), local("CloudSoft"), url("../assets/fonts/CloudSoft.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 
 @theme inline {
     --font-heading: var(--fonte-titulo);

@@ -6,6 +6,7 @@ from .meetings import MeetingsOperations
 from .attendances import AttendancesOperations
 from .events import EventsOperations
 from .posts import PostsOperations
+from .comments import CommentsOperations
 from .forms import FormsOperations
 from .users import UsersOperations
 
@@ -17,6 +18,7 @@ class ManageOperations(
     AttendancesOperations,
     EventsOperations,
     PostsOperations,
+    CommentsOperations,
     FormsOperations,
     UsersOperations,
 ):

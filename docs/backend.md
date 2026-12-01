@@ -35,6 +35,8 @@ Site-UnaPaPet/
     │   ├── handles/                 ← as ROTAS, uma por arquivo
     │   │   ├── auth.py, admin.py, health.py
     │   │   ├── events.py, posts.py, forms.py, attendance.py
+    │   │   ├── uploads.py                 ← envio das imagens (admin) das postagens e eventos
+    │   │   ├── comments.py                ← comentários e respostas das postagens (públicos) e moderação (admin)
     │   │   └── committees.py, students.py, meetings.py, attendances.py, users.py
     │   ├── schema/                  ← o formato do que entra e sai de cada rota
     │   │   └── (um arquivo por rota, mesmo nome do handles/)
@@ -101,6 +103,7 @@ Cada arquivo é um `APIRouter`. Rotas públicas ficam em `router`, rotas de admi
 | `health.py` | `/health` | Verificação de que a API está de pé. |
 | `events.py`, `posts.py`, `forms.py` | `/events`, `/posts`, `/forms` e `/admin/...` | Leitura pública + CRUD de admin. |
 | `attendance.py` | `/attendance` | Consulta pública de presença por RA. |
+| `uploads.py` | `POST /admin/uploads` e a pasta pública `/uploads` | Admin envia a imagem de uma postagem ou evento; o site a exibe por `/uploads/<arquivo>`. |
 | `committees.py`, `students.py`, `meetings.py`, `attendances.py`, `users.py` | `/admin/...` | Só admin. |
 
 ### `schema/`
@@ -136,7 +139,7 @@ Modelos do **Pydantic**, um arquivo por rota. Cada recurso tem `Create` (corpo d
 
 ## Banco de dados
 
-Oito tabelas (desenho em `docs/schema.png`):
+Nove tabelas (desenho em `docs/schema.png`; a `comments` é mais nova que o desenho):
 
 | Tabela | Campos | Relação |
 |---|---|---|
@@ -146,11 +149,13 @@ Oito tabelas (desenho em `docs/schema.png`):
 | `attendances` | `id`, `student_id`, `meeting_id`, `status` | Único por (`student_id`, `meeting_id`) |
 | `events` | `id`, `title`, `description`, `location`, `starts_at`, `image_url` | — |
 | `posts` | `id`, `title`, `summary`, `image_url`, `published_at` | — |
+| `comments` | `id`, `post_id`, `parent_id` (vazio = comentário; preenchido = resposta), `author_name`, `content`, `created_at` | 1 post → N comentários; 1 comentário → N respostas. Apagar o post ou o comentário apaga o que está debaixo |
 | `forms` | `id`, `title`, `url`, `position`, `active` | — |
 | `users` | `id`, `email` (único), `password_hash`, `role` | — |
 
 - `status` da presença: `PRESENT`, `ABSENT` ou `EXCUSED`. Sem linha para uma reunião significa "não se aplica". Os totais são calculados por consulta, não guardados.
 - `role` do usuário: `admin` ou `member`.
+- **Banco que já existe:** a tabela `comments` é nova. Rode `python -m src.backend.main make_migrate` uma vez (ele cria só as tabelas que faltam; não mexe nas outras).
 - Sem `URL_DB`, o banco padrão é um SQLite local. Para Postgres, use `postgresql://usuario:senha@host:5432/banco`. O `url.py` ajusta o driver sozinho.
 
 ## Variáveis de ambiente
@@ -165,6 +170,7 @@ O `.env` fica na **raiz do projeto**. Copie o `.env.example` e ajuste.
 | `GLOBAL_RATE_LIMIT` | Sim | Requisições por minuto de todos juntos. | `1000` |
 | `URL_DB` | Não | URL do banco. Sem ela, usa SQLite local. | `sqlite:///data/data.db` |
 | `COOKIE_SECURE` | Não | `false` só para desenvolver em `http`. Em produção, deixe `true` (o padrão). | `false` |
+| `COOKIE_SAMESITE` | Não | `lax` (padrão), `strict` ou `none`. Use `none` quando o site e a API ficam em endereços diferentes (ex.: dois `.up.railway.app`); exige `COOKIE_SECURE=true`, senão a API nem sobe. | `none` |
 | `ADMIN_EMAIL` | Só no `create_admin` | E-mail do admin criado pelo comando. | `admin@exemplo.com` |
 | `ADMIN_PASSWORD` | Só no `create_admin` | Senha do admin (de 8 a 72 caracteres). | — |
 
@@ -187,8 +193,11 @@ Base: `http://localhost:8000`. A documentação interativa (para testar as rotas
 | `GET` | `/events/{id}` | Um evento. |
 | `GET` | `/posts` | Lista os posts (Blog), do mais novo ao mais antigo. |
 | `GET` | `/posts/{id}` | Um post. |
+| `GET` | `/posts/{id}/comments` | Comentários e respostas do post, do mais antigo ao mais novo. |
+| `POST` | `/posts/{id}/comments` | Qualquer visitante comenta ou responde (sem login). Corpo: `author_name` (1 a 60), `content` (1 a 1000) e `parent_id` (opcional, id do comentário respondido, do mesmo post). Devolve `201`. |
 | `GET` | `/forms` | Lista só os formulários ativos, ordenados por `position`. |
 | `GET` | `/attendance/{ra}` | Consulta de presença de um aluno pelo RA. |
+| `GET` | `/uploads/{arquivo}` | Imagem enviada pelo admin (é o que vai em `image_url`). |
 
 ### Só admin (exigem token de admin)
 
@@ -202,7 +211,7 @@ Todas começam com `/admin`. Para cada recurso abaixo existem as 5 rotas padrão
 | `PUT` | `/admin/{recurso}/{id}` | Atualiza. |
 | `DELETE` | `/admin/{recurso}/{id}` | Apaga (`204`). |
 
-`{recurso}` pode ser: `events`, `posts`, `forms`, `committees`, `students`, `meetings`, `attendances` ou `users`. Mais a rota `GET /admin`, que confirma o token de admin e devolve `{"id": ..., "role": "admin"}`.
+`{recurso}` pode ser: `events`, `posts`, `forms`, `committees`, `students`, `meetings`, `attendances` ou `users`. `comments` é só de moderação: `GET /admin/comments` (todos, do mais novo ao mais antigo) e `DELETE /admin/comments/{id}` (apaga o comentário e as respostas dele). Mais a rota `GET /admin`, que confirma o token de admin e devolve `{"id": ..., "role": "admin"}`.
 
 Filtros opcionais na lista:
 - `GET /admin/students?committee_id=1&only_active=true`
@@ -246,7 +255,7 @@ O CORS só aceita os headers `Authorization` e `Content-Type` e os métodos `GET
 
 | Header | Quando aparece |
 |---|---|
-| `Set-Cookie` | Em `register`, `login` e `refresh` (grava os dois cookies) e em `logout` (apaga os dois). `access_token`: `HttpOnly`, `Path=/`, `SameSite=Lax`, `Max-Age=900` (15 minutos). `refresh_token`: `HttpOnly`, `Path=/auth`, `SameSite=Lax`, `Max-Age=604800` (7 dias). Os dois levam `Secure`, a não ser que `COOKIE_SECURE=false`. |
+| `Set-Cookie` | Em `register`, `login` e `refresh` (grava os dois cookies) e em `logout` (apaga os dois). `access_token`: `HttpOnly`, `Path=/`, `SameSite=Lax` (ou o valor de `COOKIE_SAMESITE`), `Max-Age=900` (15 minutos). `refresh_token`: `HttpOnly`, `Path=/auth`, `SameSite=Lax`, `Max-Age=604800` (7 dias). Os dois levam `Secure`, a não ser que `COOKIE_SECURE=false`. |
 | `WWW-Authenticate: Bearer` | Em toda resposta `401` de rota com token. |
 | `Retry-After: <segundos>` | Em toda resposta `429` (quanto esperar). |
 | `access-control-allow-origin` e outros de CORS | Quando a requisição traz `Origin` permitido. |
@@ -572,6 +581,26 @@ Headers: o cookie `access_token` (ou `Authorization`) em todas, e `Content-Type:
 {"title": "Novidade", "published_at": "2026-11-01T10:00:00", "summary": "Resumo do post"}
 ```
 
+#### Comentários (`/posts/{id}/comments` e `/admin/comments`)
+
+Quem lê e escreve é o visitante do Blog, sem login; por isso a proteção contra abuso é o limite de requisições por cliente (`RATE_LIMIT`). O texto é guardado como texto puro (o site o exibe sem interpretar HTML). Erros: `422` para nome ou mensagem vazios ou acima do limite, `404` se o post ou o `parent_id` não existir (ou for de outro post). `created_at` vem em UTC com o fuso (`2026-12-01T13:20:46+00:00`).
+
+```json
+{"author_name": "Maria", "content": "Que iniciativa linda!", "parent_id": null}
+```
+
+O site mostra dois níveis (comentário e respostas); responder a uma resposta fica na mesma conversa com `@Nome` no texto. A API aceita qualquer profundidade.
+
+#### Imagens (`POST /admin/uploads`)
+
+Só admin. O **corpo da requisição é a própria imagem** (não é JSON nem multipart); o `Content-Type` pode ser o do arquivo. A API descobre o tipo pelo conteúdo: aceita PNG, JPEG, GIF e WebP (SVG não, porque pode carregar JavaScript), até **5 MB**. Dá `415` para outro formato e `413` se passar do tamanho. Responde `201` com o caminho da imagem, que se coloca em `image_url` de um post ou evento:
+
+```json
+{"url": "/uploads/3f9a1c...e2.webp"}
+```
+
+As imagens ficam em `data/uploads/` (junto do banco SQLite; no Docker, o volume `dados` guarda as duas coisas) e abrem sem login em `GET /uploads/<arquivo>`.
+
 #### `forms` (`/admin/forms`)
 
 | Campo | Tipo | `POST` | Regras |
@@ -785,6 +814,10 @@ python -m uvicorn src.backend.main:app --reload --port 8000
 - O `--reload` reinicia a API ao salvar um arquivo.
 - Para parar, `Ctrl + C`.
 
+### Publicar na internet
+
+O passo a passo do Railway (Postgres, backend, frontend, volume das imagens e cookies entre domínios) está em [`docs/railway.md`](railway.md).
+
 ### Forma 2: Docker Compose (`compose.yml`)
 
 ```bash
@@ -828,7 +861,7 @@ Todos rodam **da raiz do projeto**.
 - **Também testam o cabeçalho.** O `admin.py` chama `GET /admin` das duas formas: só com o cookie, e com um cliente novo mandando `Authorization: Bearer` (o `access_token` vem no corpo do login).
 - **A API precisa estar com `COOKIE_SECURE=false`.** O teste fala `http`, e o cliente não envia cookie `Secure` por `http`. Com `COOKIE_SECURE=true` o teste para em `POST /auth/refresh` com `401`.
 - A URL é `http://localhost:8000`. Para outra porta, use `API_URL=http://localhost:8001 python -m src.tests.api.main`.
-- Uma rodada faz umas 70 requisições. Se o `RATE_LIMIT` for menor que isso, o teste espera o `Retry-After` e continua (pode demorar). Para rodar rápido, suba a API com um `RATE_LIMIT` maior.
+- Uma rodada faz umas 85 requisições. Se o `RATE_LIMIT` for menor que isso, o teste espera o `Retry-After` e continua (pode demorar). Para rodar rápido, suba a API com um `RATE_LIMIT` maior.
 
 ### CI (GitHub Actions)
 

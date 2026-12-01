@@ -9,9 +9,27 @@
   --creme: #efe2d3;
   --bege: #deba9b;
   --pessego: #f3d2bc;
+  --pessego-claro: #ffe5d4;
+  --marrom-pata: #604530;
+  --cartao-claro: #fcf3e9;
+  --cartao-borda: #f8f4e9;
+  --botao-hero: #36362a;
+  --botao-hero-desktop: #554838;
+  --pilula-desktop: #fbddc5;
 
-  /* Fontes (carregadas no index.html) */
-  --fonte-titulo: "Young Serif", Georgia, serif;
-  --fonte-texto: "Open Sans", system-ui, sans-serif;
+  /* Fontes: Bubblebody Neue e Cloud Soft (arquivos em assets/fonts, ver global.css).
+     Enquanto os arquivos não estão lá, valem as fontes do index.html (Young Serif e Open Sans). */
+  --fonte-titulo: "Bubblebody Neue", "Young Serif", Georgia, serif;
+  --fonte-texto: "Cloud Soft", "Open Sans", system-ui, sans-serif;
   --fonte-suave: "Montserrat", system-ui, sans-serif;
+
+  /* Escala da Home e do cabeçalho/rodapé dela: 1u = 1px do design.
+     Celular: design de 1080px de largura. Computador: design de 1920px. */
+  --u: calc(100vw / 1080);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --u: calc(100vw / 1920);
+  }
 }

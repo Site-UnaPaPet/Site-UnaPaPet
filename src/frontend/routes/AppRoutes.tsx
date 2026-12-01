@@ -1,8 +1,11 @@
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import Admin from "@/pages/Admin/Admin";
+import Blog from "@/pages/Blog/Blog";
 import Calendario from "@/pages/Calendario/Calendario";
 import Formularios from "@/pages/Formularios/Formularios";
+import Home from "@/pages/Home/Home";
 import Presenca from "@/pages/Presenca/Presenca";
 
 // Provisório: as outras páginas ainda não existem, então elas mostram este aviso em vez de uma tela em branco.
@@ -13,7 +16,7 @@ function EmConstrucao() {
       <h1 className="font-heading text-3xl text-primary">Página em construção</h1>
       <p className="text-muted-foreground">Esta página ainda não foi criada.</p>
       <Button asChild>
-        <Link to="/presenca">Ir para Presença</Link>
+        <Link to="/">Voltar ao início</Link>
       </Button>
     </section>
   );
@@ -22,8 +25,9 @@ function EmConstrucao() {
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Provisório: a Home ainda não existe, então o início abre a Presença */}
-      <Route path="/" element={<Navigate to="/presenca" replace />} />
+      <Route path="/" element={<Home />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/blog" element={<Blog />} />
       <Route path="/calendario" element={<Calendario />} />
       <Route path="/presenca" element={<Presenca />} />
       <Route path="/formularios" element={<Formularios />} />

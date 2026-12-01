@@ -22,7 +22,7 @@ IGNORED = {"main", "client"}
 
 #Os testes dependem uns dos outros (um usa o id que o outro criou), então estes rodam nessa ordem.
 #Arquivos que não estão aqui rodam depois, em ordem alfabética.
-ORDER = ["health", "auth", "admin", "committees", "students", "meetings", "attendances", "attendance", "events", "posts", "forms", "users"]
+ORDER = ["health", "auth", "admin", "committees", "students", "meetings", "attendances", "attendance", "events", "posts", "comments", "uploads", "forms", "users"]
 
 
 #Acha os arquivos de teste da pasta (menos o main e o client) e importa cada um

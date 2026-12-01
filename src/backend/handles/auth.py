@@ -25,6 +25,14 @@ COOKIE_PATH = "/auth"
 #COOKIE_SECURE=false só para desenvolvimento em http
 COOKIE_SECURE = (Settings(optionals=["COOKIE_SECURE"]).envs.get("COOKIE_SECURE") or "true").lower() != "false"
 
+#COOKIE_SAMESITE: "lax" (padrão; site e API no mesmo site/domínio) ou "none" (site e API em domínios diferentes, como dois
+#endereços .up.railway.app). O "none" só vale com COOKIE_SECURE=true (https), senão o navegador joga o cookie fora.
+COOKIE_SAMESITE = (Settings(optionals=["COOKIE_SAMESITE"]).envs.get("COOKIE_SAMESITE") or "lax").lower()
+if COOKIE_SAMESITE not in ("lax", "strict", "none"):
+    raise ValueError("COOKIE_SAMESITE must be lax, strict or none")
+if COOKIE_SAMESITE == "none" and not COOKIE_SECURE:
+    raise ValueError("COOKIE_SAMESITE=none needs COOKIE_SECURE=true (https)")
+
 #hash falso para gastar o mesmo tempo quando o e-mail não existe (evita descobrir e-mails pelo tempo da resposta)
 DUMMY_HASH = auth.generate("senha-falsa")
 
@@ -54,7 +62,7 @@ def set_cookies(response: Response, user: Users) -> str:
         max_age=ACCESS_MINUTES * 60,
         httponly=True,
         secure=COOKIE_SECURE,
-        samesite="lax",
+        samesite=COOKIE_SAMESITE,
         path=ACCESS_COOKIE_PATH,
     )
 
@@ -64,7 +72,7 @@ def set_cookies(response: Response, user: Users) -> str:
         max_age=REFRESH_DAYS * 24 * 60 * 60,
         httponly=True,
         secure=COOKIE_SECURE,
-        samesite="lax",
+        samesite=COOKIE_SAMESITE,
         path=COOKIE_PATH,
     )
 
@@ -73,8 +81,8 @@ def set_cookies(response: Response, user: Users) -> str:
 
 def clear_cookies(response: Response) -> None:
 
-    response.delete_cookie(key=ACCESS_COOKIE, path=ACCESS_COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite="lax")
-    response.delete_cookie(key=REFRESH_COOKIE, path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    response.delete_cookie(key=ACCESS_COOKIE, path=ACCESS_COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
+    response.delete_cookie(key=REFRESH_COOKIE, path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)

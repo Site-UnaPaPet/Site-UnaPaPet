@@ -5,7 +5,7 @@
 // Para isso funcionar, a variável ORIGIN do backend precisa ter a URL deste site (e não "*").
 
 // A URL do backend vem do .env (VITE_API_URL), sem barra no final
-const BASE_URL: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+export const BASE_URL: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -14,6 +14,8 @@ export type Query = Record<string, string | number | boolean | undefined>;
 
 interface Opcoes {
   corpo?: unknown;
+  // Envia um arquivo (imagem) como corpo da requisição, em vez de JSON
+  arquivo?: Blob;
   query?: Query;
   // Se a chamada der 401, tenta renovar o login (refresh) uma vez e repete a chamada. Padrão: true.
   renovarSeExpirar?: boolean;
@@ -44,6 +46,8 @@ function mensagemParaPessoa(status: number, detail: string, retryAfter?: number)
   if (status === 409) {
     return detail === "Email already registered" ? "Este e-mail já está cadastrado." : "Já existe um registro com esses dados.";
   }
+  if (status === 413) return "Imagem muito grande. O máximo é 5 MB.";
+  if (status === 415) return "Formato não aceito. Use uma imagem PNG, JPG, GIF ou WebP.";
   if (status === 422) return "Dados inválidos. Confira os campos e tente de novo.";
   if (status === 429) return `Muitas requisições. Tente de novo em ${retryAfter ?? 60} segundos.`;
   if (status >= 500) return "Erro no servidor. Tente novamente mais tarde.";
@@ -78,8 +82,12 @@ async function enviar(metodo: Metodo, caminho: string, opcoes: Opcoes): Promise<
   try {
     return await fetch(montarUrl(caminho, opcoes.query), {
       method: metodo,
-      headers: temCorpo ? { "Content-Type": "application/json" } : undefined,
-      body: temCorpo ? JSON.stringify(opcoes.corpo) : undefined,
+      headers: opcoes.arquivo
+        ? { "Content-Type": opcoes.arquivo.type }
+        : temCorpo
+          ? { "Content-Type": "application/json" }
+          : undefined,
+      body: opcoes.arquivo ?? (temCorpo ? JSON.stringify(opcoes.corpo) : undefined),
       credentials: "include", // sem isso o navegador não envia nem guarda os cookies de login
     });
   } catch {
