@@ -2,12 +2,13 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from src.backend.auth.hash import Hash
 from src.backend.config import Settings
 from src.backend.database.manage import ManageDb
 from src.backend.exceptions import DatabaseOperationError, SettingsValueError
 from src.backend.handles import (
-    admin, attendance, attendances, auth, committees, events, forms, health, meetings, posts, students, users,
+    admin, attendance, attendances, auth, comments, committees, events, forms, health, meetings, posts, students, uploads, users,
     database_error_handler,
 )
 from src.backend.logs import logger
@@ -75,6 +76,7 @@ class Server:
             admin.router,
             events.router, events.admin_router,
             posts.router, posts.admin_router,
+            comments.router, comments.admin_router,
             forms.router, forms.admin_router,
             attendance.router,
             committees.admin_router,
@@ -82,10 +84,14 @@ class Server:
             meetings.admin_router,
             attendances.admin_router,
             users.admin_router,
+            uploads.admin_router,
         ]
 
         for router in routers:
             self.app.include_router(router)
+
+        #imagens enviadas pelo admin: ficam públicas em /uploads/<arquivo> para o site exibir
+        self.app.mount("/uploads", StaticFiles(directory=uploads.UPLOADS_DIR), name="uploads")
 
         self.app.add_exception_handler(DatabaseOperationError, database_error_handler)
 

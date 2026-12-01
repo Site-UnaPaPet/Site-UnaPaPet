@@ -17,6 +17,11 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD}
       URL_DB: ${URL_DB:-sqlite:///data/data.db}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-}
+
+    # banco SQLite e imagens enviadas (data/) sobrevivem a reiniciar ou recriar o container
+    volumes:
+      - dados:/app/data
 
     ports:
       - 8000:8000
@@ -46,7 +51,5 @@ services:
       backend:
         condition: service_healthy
 
-
-  
-
-  
+volumes:
+  dados:

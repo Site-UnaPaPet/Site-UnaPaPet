@@ -31,14 +31,17 @@ class Client:
         return self.call("POST", "/auth/login", json=credentials)
 
     #Faz a requisição e devolve o corpo (JSON). Se o status for >= 400, levanta ApiError mostrando o erro
-    def call(self, method: str, path: str, json=None, token: str | None = None, **params):
+    def call(self, method: str, path: str, json=None, token: str | None = None, data: bytes | None = None, content_type: str | None = None, **params):
 
         url = f"{BASE_URL}{path}"
         headers = {"Authorization": f"Bearer {token}"} if token else {}
 
+        if content_type:
+            headers["Content-Type"] = content_type
+
         for attempt in range(3):
 
-            response = self.session.request(method, url, json=json, headers=headers, params=params or None, timeout=10)
+            response = self.session.request(method, url, json=json, data=data, headers=headers, params=params or None, timeout=10)
 
             #o rate limit pode barrar uma rodada grande de testes: espera o tempo que a API pediu e tenta de novo
             if response.status_code == 429 and attempt < 2:

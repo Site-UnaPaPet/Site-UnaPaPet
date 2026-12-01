@@ -33,15 +33,17 @@ Site-UnaPaPet/
         │   ├── api.ts            ← cliente HTTP genérico (request, ApiError, criarCrud)
         │   ├── auth.ts           ← cadastro, login, refresh, logout
         │   ├── eventos.ts, posts.ts, formularios.ts
+        │   ├── uploads.ts        ← enviar imagem (admin) e montar o endereço dela
         │   ├── presenca.ts       ← consulta pública por RA
         │   └── comissoes.ts, alunos.ts, reunioes.ts, presencas.ts, usuarios.ts   ← só admin
         ├── pages/
         │   ├── Home/Home.tsx
         │   ├── Calendario/Calendario.tsx
+        │   ├── Admin/            ← Admin.tsx (senha + abas), PainelPosts.tsx, PainelEventos.tsx, PainelComentarios.tsx, CampoImagem.tsx
         │   ├── Formularios/Formularios.tsx
         │   ├── Presenca/Presenca.tsx
         │   ├── Presenca/ConsultaRA.tsx
-        │   └── Blog/Blog.tsx
+        │   └── Blog/             ← Blog.tsx (feed), Comentarios.tsx (comentar e responder), tempo.ts (datas)
         ├── components/
         │   └── layout/
         │       ├── Layout.tsx
@@ -108,6 +110,8 @@ index.html → main.tsx → App.tsx → Layout (Header + conteúdo + Footer)
 | `auth.ts` | `registrar`, `entrar`, `renovar`, `sair`, `buscarAdmin` e `souAdmin` (devolve `true`/`false`; serve para decidir se mostra o painel). |
 | `eventos.ts` | `listarEventos`, `buscarEvento` (públicas) e `eventosAdmin`. |
 | `posts.ts` | `listarPosts`, `buscarPost` (públicas) e `postsAdmin`. |
+| `comentarios.ts` | `listarComentarios(postId)` e `comentar(postId, {author_name, content, parent_id?})` (públicas, sem login) e `comentariosAdmin` (listar e apagar, para a moderação). |
+| `uploads.ts` | `enviarImagem(arquivo)` (admin; devolve o caminho para pôr em `image_url`) e `urlDaImagem(url)`, que monta o endereço que o `<img>` usa (caminhos `/uploads/...` ganham a URL da API). Use `urlDaImagem` em todo `<img>` que mostra `image_url`. |
 | `formularios.ts` | `listarFormularios` (pública, só os ativos) e `formulariosAdmin`. |
 | `presenca.ts` | `consultarPresenca(ra)`: consulta pública por RA. |
 | `comissoes.ts`, `alunos.ts`, `reunioes.ts`, `presencas.ts`, `usuarios.ts` | Só admin: `comissoesAdmin`, `alunosAdmin` (+ `listarAlunos` com filtros), `reunioesAdmin`, `presencasAdmin` (+ `listarPresencas` com filtros) e `usuariosAdmin`. |
@@ -153,11 +157,12 @@ Cada pasta é uma página. A página monta a tela, busca os dados (via `services
 | Arquivo | Tela | O que deve ter |
 |---|---|---|
 | `Home/Home.tsx` | Início | Hero com a frase "Cuidando hoje, por um amanhã melhor!", imagem e botão "Conheça nosso projeto". Quatro cards de atalho (Calendário, Lista de presença, Formulários, Blog), cada um levando à sua rota. Seção "Últimas postagens" com 2 cards de post e o link "Ver todas". |
-| `Calendario/Calendario.tsx` | Calendário | Banner. Calendário mensal com setas para mudar o mês e o nome do mês/ano. Seção "Próximos Eventos" com cartões (miniatura, título, local e horário). O estado do mês exibido fica aqui. |
+| `Admin/Admin.tsx` | Área administrativa (`/admin`) | Abre pelo ícone do cachorro no canto do cabeçalho da Home. Pede a senha (conferida pelo servidor, com o login de admin) e mostra três abas: **Postagens do blog**, **Eventos do calendário** e **Comentários**. Nas duas primeiras há o formulário (com anexo de imagem), a lista do que já existe e os botões Editar e Apagar (na postagem, o campo "Texto da postagem" é o texto que aparece no Blog). A aba Comentários lista o que os visitantes escreveram, com a postagem de cada um, e o botão Apagar (que leva as respostas junto). O que for salvo aparece direto na Home, no Calendário e no Blog. |
+| `Calendario/Calendario.tsx` | Calendário | Banner. Calendário mensal com setas para mudar o mês e o nome do mês/ano. Seção "Próximos Eventos" com cartões (miniatura, título, local e horário). Clicar num dia do calendário filtra "Próximos Eventos" só para os eventos daquele dia (clicar de novo, ou no botão "ver todos", volta ao normal). O estado do mês e do dia escolhido fica aqui. |
 | `Formularios/Formularios.tsx` | Formulários | Banner. Imagem de destaque. Lista de formulários, cada linha com o nome e o botão "Acessar" que abre o link. |
 | `Presenca/Presenca.tsx` | Presença | Banner. Título "Subcomissões" e um botão por subcomissão: Triagem Clínica, Manejo sanitário, Clínica e cirurgia, Acolhimento e adoção, Banco de dados, Comunicação, Conforto e bem-estar animal. |
 | `Presenca/ConsultaRA.tsx` | Consulta por RA | Banner. Campo de busca, botão "Buscar", e a área do resultado com estados de carregando, vazio e erro. O RA digitado fica no estado da página. |
-| `Blog/Blog.tsx` | Blog | Banner. Galeria de fotos e o botão/link do Instagram da equipe. |
+| `Blog/Blog.tsx` | Blog (`/blog`) | Banner (sino e papel). Feed com as postagens do admin, do mais novo ao mais antigo, 10 por vez ("Ver mais postagens"); cada uma mostra data, título, texto e imagem. Debaixo de cada postagem (`Comentarios.tsx`) os visitantes comentam informando só nome e mensagem, sem login, e podem **responder** a qualquer comentário, como numa rede social. O nome digitado fica guardado no navegador para não precisar repetir. |
 
 ### `components/layout/`
 
@@ -167,7 +172,7 @@ Peças que se repetem em todas as páginas. Só entram aqui componentes de estru
 |---|---|---|
 | `Layout.tsx` | `<Header />`, a área do conteúdo (`children`) e `<Footer />`. | Moldura única de todas as telas, para não repetir cabeçalho e rodapé em cada página. |
 | `Header.tsx` | Logo (que leva à Home) e o menu: Início, Calendário, Formulários, Presença, Blog. Usa `NavLink` para marcar o item da página ativa. | Navegação do site. O item ativo aparece na pílula rosada, como no design. |
-| `Footer.tsx` | Logo, ícone/link de contato por e-mail e a patinha decorativa. | Rodapé presente em todas as páginas. |
+| `Footer.tsx` | Logo e a patinha decorativa. | Rodapé presente em todas as páginas. |
 | `PageBanner.tsx` | Props `titulo`, `subtitulo` e `icone` (tipadas). Renderiza a faixa bege ondulada com as patinhas. | Cabeçalho visual das páginas internas, no mesmo padrão em todas. |
 
 ### `styles/`
@@ -192,7 +197,7 @@ O estilo agora é feito com **Tailwind CSS v4** (classes direto no JSX) e compon
 - **Atalho de import:** `@/` aponta para `src/frontend/`. Exemplo: `import { Button } from "@/components/ui/button"`.
 - **Mobile primeiro:** escreva a classe base para celular e acrescente `sm:`, `md:` para telas maiores.
 - Os arquivos `styles/pages/*.css` não são mais necessários: o estilo de cada página fica nas classes do próprio componente.
-- Fontes (Young Serif, Open Sans e Montserrat) são carregadas no `index.html`.
+- Fontes: **Bubblebody Neue** (títulos) e **Cloud Soft** (textos) via `@font-face` no `global.css`. Coloque os arquivos `BubblebodyNeue.woff2` e `CloudSoft.woff2` em `src/frontend/assets/fonts/`. Enquanto eles não estiverem lá, valem as fontes reserva (Young Serif e Open Sans, carregadas no `index.html`).
 
 ## Paleta de cores
 
@@ -300,6 +305,10 @@ docker compose down            # para e remove o container
 - Depois de mudar o código ou o `package.json`, use `docker compose up --build`.
 - Para o site abrir no navegador, o serviço precisa publicar a porta: o `compose.yml` deve ter `ports: - "5173:5173"` no serviço `interface`.
 
+### Produção (Railway)
+
+O `Dockerfile.front` compila o site (`npm run build`) e o serve com nginx (com o `nginx.conf.template`, que manda qualquer endereço para o `index.html` para `/blog` abrir ao recarregar). O `VITE_API_URL` entra na compilação. Passo a passo em [`docs/railway.md`](railway.md). O `Dockerfile.interface` é só para desenvolver.
+
 ### Qual usar?
 
 | Forma | Quando usar |
@@ -320,5 +329,9 @@ docker compose down            # para e remove o container
 - O projeto já roda (`npm run dev` abre uma página em branco). O setup está pronto: `package.json`, `tsconfig.json`, `vite.config.ts` (com `envDir` apontando para a raiz) e o `.gitignore` na raiz.
 - `index.html` e `main.tsx` já têm o mínimo para iniciar o app.
 - Os `services/` estão prontos (funções, tipos e tratamento de erro) e conferidos com `tsc --noEmit` e contra a API de verdade. Falta ligar as páginas a eles.
-- **Pronta:** a página **Presença** (`pages/Presenca/Presenca.tsx`), com `Layout`, `Header` (menu em gaveta no celular) e `PageBanner`. Enquanto as outras páginas não existem, `/` abre a Presença e as demais rotas mostram "Página em construção" (em `routes/AppRoutes.tsx`).
-- Os demais `.tsx` (Home, Calendário, Formulários, Blog, Consulta por RA e Footer) ainda são esqueletos.
+- **Pronta:** a **Home** (`pages/Home/Home.tsx` + `styles/pages/home.css`), fiel aos designs de computador (1920px) e de celular (1080px). Ela usa medidas em `u` (1u = 1px do design, escala pela largura da tela; ver `--u` em `variables.css`), então a composição é a mesma em qualquer tela. Nela o `Header` e o `Footer` trocam de visual (faixa marrom ondulada, logo claro, menu sempre em linha) quando a rota é `/`. Os posts vêm de `listarPosts()` (os 2 mais novos), com os 3 estados (carregando, erro, vazio). No celular os 2 cards ficam num carrossel (um por vez, deslizando para o lado, com bolinhas indicando qual está aparecendo); a partir de 700px de largura os 2 cards ficam lado a lado, sem deslizar; no computador também. Padrão de fonte da Home: títulos (chamada principal, "Últimas postagens" e título dos cards) em **Bubblebody Neue**; todo o resto em **Cloud Soft**. Os tamanhos usam `max(Nu, Npx)` para nunca ficarem menores que o mínimo legível em telas pequenas. Os botões "Conheça nosso projeto" e os cards dos posts levam ao `/blog` por enquanto. Os botões de configurações e de ajuda ainda não têm destino.
+- **Pronta:** a página **Calendário** (`pages/Calendario/Calendario.tsx` + `styles/pages/calendario.css`, rota `/calendario`), fiel ao design de computador (1920px) e com versão de celular empilhada. Os eventos vêm de `listarEventos()` (3 estados: carregando, erro e vazio). O calendário mensal tem setas para ir e voltar por todos os meses (e anos); o dia que tem evento ganha uma bolinha em cima do número. Clicar num dia filtra "Próximos Eventos" para aquele dia (de novo no mesmo dia, ou "ver todos", limpa; trocar de mês também limpa). "Próximos Eventos" mostra os 3 próximos a partir de agora, com o nome do evento em cima do marcador de local e o horário embaixo; só aparece o que existe na API (sem cartões de exemplo). Nas páginas internas o `Header` agora usa o logo em imagem e a pílula rosada no item da página aberta (classes `.cabecalho*` em `components.css`).
+- **Pronta:** a página **Presença** (`pages/Presenca/Presenca.tsx`), com `Layout`, `Header` (menu em gaveta no celular) e `PageBanner`. Enquanto as outras páginas não existem, as demais rotas (`/calendario`, `/blog`...) mostram "Página em construção" (em `routes/AppRoutes.tsx`).
+- **Pronta:** a **Área administrativa** (`pages/Admin/`, rota `/admin`), aberta pelo ícone do cachorro no cabeçalho da Home. A tela pede **usuário e senha**, conferidos pelo **backend** (login de admin). O usuário é a parte antes do `@` do `ADMIN_EMAIL` (com domínio `unapapet.org`; ex.: `ADMIN_EMAIL=admin@unapapet.org` = usuário `admin`) e a senha é o `ADMIN_PASSWORD`. Não existe senha escrita no código do site. As imagens vão pela rota `POST /admin/uploads`.
+- **Pronta:** a página **Blog** (`pages/Blog/` + `styles/pages/blog.css`, rota `/blog`), com o banner do design, feed de postagens e comentários/respostas públicos (`services/comentarios.ts`; rotas `/posts/{id}/comments` no backend). Os comentários são de dois níveis: comentário e respostas; responder a uma resposta fica na mesma conversa com `@Nome` pré-preenchido. Para o celular os textos têm piso de 15-16px (os campos têm 16px para o iPhone não dar zoom). A moderação é a aba Comentários do `/admin`.
+- Os demais `.tsx` (Consulta por RA) ainda são esqueletos.

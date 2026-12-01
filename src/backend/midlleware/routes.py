@@ -14,10 +14,14 @@ PUBLIC_ROUTES = [
 
     {"path": "/posts", "method": "GET"},
     {"path": "/posts/{id}", "method": "GET"},
+    {"path": "/posts/{post_id}/comments", "method": "GET"},
+    {"path": "/posts/{post_id}/comments", "method": "POST"},
 
     {"path": "/forms", "method": "GET"},
 
     {"path": "/attendance/{ra}", "method": "GET"},
+
+    {"path": "/uploads/{arquivo}", "method": "GET"},
 ]
 
 #Rotas que exigem token de admin
@@ -35,6 +39,9 @@ PRIVATE_ROUTES = [
     {"path": "/admin/posts/{id}", "method": "GET"},
     {"path": "/admin/posts/{id}", "method": "PUT"},
     {"path": "/admin/posts/{id}", "method": "DELETE"},
+
+    {"path": "/admin/comments", "method": "GET"},
+    {"path": "/admin/comments/{id}", "method": "DELETE"},
 
     {"path": "/admin/forms", "method": "GET"},
     {"path": "/admin/forms", "method": "POST"},
@@ -65,6 +72,8 @@ PRIVATE_ROUTES = [
     {"path": "/admin/attendances/{id}", "method": "GET"},
     {"path": "/admin/attendances/{id}", "method": "PUT"},
     {"path": "/admin/attendances/{id}", "method": "DELETE"},
+
+    {"path": "/admin/uploads", "method": "POST"},
 
     {"path": "/admin/users", "method": "GET"},
     {"path": "/admin/users", "method": "POST"},

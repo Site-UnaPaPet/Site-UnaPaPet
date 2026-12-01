@@ -1,9 +1,9 @@
 "Operações da tabela posts"
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.backend.logs import logger
 from src.backend.exceptions import DatabaseOperationError
-from src.backend.database.models import Posts
+from src.backend.database.models import Comments, Posts
 from datetime import datetime
 
 ALLOWED_FIELDS = ("title", "summary", "image_url", "published_at")
@@ -111,6 +111,8 @@ class PostsOperations:
                     logger.warning(f"Post id={post_id} not found")
                     return False
 
+                #apagar a postagem apaga também os comentários dela
+                await self.session.execute(delete(Comments).where(Comments.post_id == post_id))
                 await self.session.delete(obj)
                 await self.session.flush()
 
