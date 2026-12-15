@@ -45,6 +45,26 @@ const PATINHAS = [
 
 const MAXIMO_PROXIMOS = 3;
 
+// Eventos fixos no código, mostrados junto com os que vêm da API (ids negativos para não bater com os do banco)
+const EVENTOS_FIXOS: Evento[] = [
+  {
+    id: -1,
+    title: "Mutirão de Castração",
+    description: "Com VetMóvel. Cadastro pelo link ou WhatsApp (31) 98604-0603. Realização: SEPA - Prefeitura de Betim.",
+    location: "CRAS Alto Boa Vista - Rua Recanto do Sossego, 509, Citrolândia, Betim/MG",
+    starts_at: "2026-12-06T08:00:00",
+    image_url: null,
+  },
+  {
+    id: -2,
+    title: "Mutirão de Castração",
+    description: "Com VetMóvel. Cadastro pelo link ou WhatsApp (31) 98604-0603. Realização: SEPA - Prefeitura de Betim.",
+    location: "CRAS Alto Boa Vista - Rua Recanto do Sossego, 509, Citrolândia, Betim/MG",
+    starts_at: "2026-12-07T08:00:00",
+    image_url: null,
+  },
+];
+
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
 // "2026-12-01T10:00:00" -> "2026-12-01". As datas da API vêm sem fuso, então nada de new Date(texto).
@@ -91,9 +111,12 @@ export default function Calendario() {
     setDiaEscolhido(null);
   }
 
+  // Fixos + os da API (enquanto carrega ou se a API falhar, os fixos já aparecem)
+  const todosEventos = [...EVENTOS_FIXOS, ...(eventos ?? [])];
+
   // Quantos eventos há em cada dia (chave "AAAA-MM-DD")
   const nomesPorDia = new Map<string, string[]>();
-  for (const evento of eventos ?? []) {
+  for (const evento of todosEventos) {
     const dia = diaDoEvento(evento);
     nomesPorDia.set(dia, [...(nomesPorDia.get(dia) ?? []), evento.title]);
   }
@@ -109,7 +132,7 @@ export default function Calendario() {
 
   const agora = agoraEmTexto();
   // Sem dia escolhido: os próximos eventos. Com dia escolhido: só os eventos daquele dia.
-  const ordenados = [...(eventos ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const ordenados = [...todosEventos].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const exibidos = diaEscolhido
     ? ordenados.filter((evento) => diaDoEvento(evento) === diaEscolhido)
     : ordenados.filter((evento) => evento.starts_at >= agora).slice(0, MAXIMO_PROXIMOS);
