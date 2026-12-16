@@ -12,6 +12,8 @@ import patinhaTextura from "@/assets/patinha-textura.webp";
 import Comentarios from "./Comentarios";
 import { dataDaPostagem } from "./tempo";
 
+import InstagramEmbed from "./InstagramEmbed";
+
 import "@/styles/pages/blog.css";
 
 // Patinhas do banner (as mesmas do design do Calendário): posição (x, y) no design de 1920px e opacidade
@@ -27,6 +29,12 @@ const PATINHAS = [
 ];
 
 const POSTS_POR_VEZ = 10; // evita carregar os comentários de todas as postagens de uma vez
+
+// Links dos posts do Instagram que aparecem na página
+const POSTS_INSTAGRAM = [
+  "https://www.instagram.com/reel/DgYe2G8JXHS/?utm_source=ig_web_button_share_sheet",
+  "https://www.instagram.com/reel/Dd48ypAN3xy/?utm_source=ig_web_button_share_sheet",
+];
 
 function CartaoPost({ post }: { post: Post }) {
   return (
@@ -103,6 +111,16 @@ export default function Blog() {
 
       <div className="blog-conteudo">
         <div className="blog-quadro">
+          <section className="blog-instagram" aria-labelledby="blog-instagram-titulo">
+            <h2 id="blog-instagram-titulo" className="blog-instagram__titulo">
+              Do Instagram
+            </h2>
+            <div className="blog-instagram__lista">
+              {POSTS_INSTAGRAM.map((url) => (
+                <InstagramEmbed key={url} url={url} />
+              ))}
+            </div>
+          </section>
           {posts === null ? (
             <p role="status" className="blog-aviso blog-aviso--grande">
               Carregando postagens...
