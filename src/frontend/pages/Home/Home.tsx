@@ -126,7 +126,7 @@ export default function Home() {
           Juntos pelo bem-estar animal
           <br />e por uma comunidade mais consciente.
         </p>
-        <Link to="https://www.instagram.com/p/DctwirLlOzQ/?utm_source=ig_web_button_share_sheet" className="home-hero__botao">
+        <Link to="https://www.instagram.com/p/DctwirLlOzQ/?utm_source=ig_web_button_share_sheet" className="home-hero__botao" target="_blank">
           Conheça nosso projeto
           <Icone src={seta} className="home-hero__seta so-computador" />
           <span aria-hidden className="so-celular">
