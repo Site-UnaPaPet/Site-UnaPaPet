@@ -222,3 +222,17 @@
   .blog-form__erro { font-size: max(calc(18 * var(--u)), 14px); }
   .blog-form__acoes { gap: calc(10 * var(--u)); }
 }
+.blog-instagram {
+  margin-bottom: 2rem;
+}
+
+.blog-instagram__titulo {
+  margin-bottom: 1rem;
+}
+
+.blog-instagram__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
